@@ -1,0 +1,59 @@
+# ===== Service 3 : Tableau de bord médical (GraphQL) - SDL =====
+enum Risque { FAIBLE MOYEN ELEVE }
+
+type Query {
+  "Filtrage dynamique des patients"
+  patients(service: String, pathologie: String, risque: Risque): [Patient!]!
+  "Dossier complet d'un patient en UNE requête"
+  patient(id: ID!): Patient
+  "Fiches d'intervention d'urgence"
+  fichesIntervention: [FicheIntervention!]!
+}
+
+type Mutation {
+  "Appelée par l'orchestrateur à la fin du workflow d'urgence"
+  creerFiche(input: FicheInput!): FicheIntervention!
+}
+
+type Patient {
+  id: ID!
+  nom: String!
+  age: Int!
+  service: String!
+  pathologie: String!
+  risque: Risque!
+  traitement: [String!]!
+  alertes: [Alerte!]!
+  "Dernières constantes vitales (limit = nombre de jours)"
+  constantes(limit: Int): [Constante!]!
+  "Historique de soins agrégé à la demande"
+  historique(limit: Int): [Soin!]!
+}
+
+type Constante { date: String! frequenceCardiaque: Int! spo2: Int! temperature: Float! }
+type Alerte { date: String! type: String! gravite: String! }
+type Soin { date: String! acte: String! medecin: String! }
+
+type FicheIntervention {
+  id: ID!
+  patientId: ID!
+  patientNom: String!
+  date: String!
+  type: String!
+  valeur: String!
+  couvertureCnam: String!
+  ambulance: String!
+  etaMinutes: Int!
+  statut: String!
+  "Dossier patient complet : profil, constantes, alertes, traitement"
+  patient: Patient
+}
+
+input FicheInput {
+  patientId: ID!
+  type: String!
+  valeur: String!
+  couvertureCnam: String!
+  ambulance: String!
+  etaMinutes: Int!
+}

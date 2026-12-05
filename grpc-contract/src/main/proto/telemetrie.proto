@@ -1,0 +1,52 @@
+// ===== Service 4 : Télémétrie médicale & alertes urgence (gRPC) =====
+// Ce fichier est le "WSDL" de gRPC : il décrit messages et opérations.
+syntax = "proto3";
+
+package telemetrie;
+option java_multiple_files = true;          // une classe Java par message
+option java_package = "tn.health.grpc";
+option java_outer_classname = "TelemetrieProto";
+
+// Une mesure envoyée par le capteur IoT
+message Mesure {
+  string patient_id = 1;
+  int32  frequence_cardiaque = 2;   // battements/min
+  int32  spo2 = 3;                  // saturation en oxygène (%)
+  double temperature = 4;
+  bool   chute = 5;                 // true si le capteur détecte une chute
+  int64  timestamp = 6;             // millisecondes
+}
+
+message Resume { int32 mesures_recues = 1; int32 alertes_generees = 2; }
+
+message Abonnement { string client_id = 1; }
+
+// Alerte prioritaire générée quand un seuil critique est dépassé
+message Alerte {
+  string id = 1;
+  string patient_id = 2;
+  string type = 3;       // CRISE_CARDIAQUE | DETRESSE_RESPIRATOIRE | CHUTE
+  string gravite = 4;
+  string valeur = 5;
+  int64  timestamp = 6;
+}
+
+message CapteurRequest { string patient_id = 1; }
+
+message EtatCapteur {
+  string patient_id = 1;
+  bool   connecte = 2;
+  Mesure derniere_mesure = 3;
+  int32  batterie = 4;
+}
+
+service TelemetrieService {
+  // Client streaming : le capteur envoie un flux continu de mesures
+  rpc EnvoyerMesures(stream Mesure) returns (Resume);
+  // Server streaming : la centrale pousse les alertes en temps réel
+  rpc SurveillerAlertes(Abonnement) returns (stream Alerte);
+  // Unary : état courant d'un capteur
+  rpc ObtenirEtatCapteur(CapteurRequest) returns (EtatCapteur);
+  // Unary : (démo) force une crise sur le capteur virtuel
+  rpc SimulerCrise(CapteurRequest) returns (Resume);
+}

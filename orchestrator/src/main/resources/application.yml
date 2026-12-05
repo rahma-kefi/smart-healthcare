@@ -1,0 +1,15 @@
+server:
+  port: 8084
+# Adresses des services (surchargées par docker-compose)
+urls:
+  soap: ${SOAP_URL:http://localhost:8081/soap/cnam}
+  rest: ${REST_URL:http://localhost:8082}
+  graphql: ${GRAPHQL_URL:http://localhost:8083/graphql}
+  gateway: ${GATEWAY_URL:http://localhost:8080}
+grpc:
+  host: ${GRPC_HOST:localhost}
+  port: ${GRPC_PORT:9090}
+# Assistant : si la clé est vide, l'assistant utilise un mode "règles" sans LLM
+llm:
+  api-key: ${ANTHROPIC_API_KEY:}
+  model: ${LLM_MODEL:claude-sonnet-5-5}

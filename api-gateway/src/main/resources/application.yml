@@ -1,0 +1,22 @@
+server:
+  port: 8080
+jwt:
+  secret: ${JWT_SECRET:change-me-please-use-a-long-secret-key-32-chars-min}
+spring:
+  cloud:
+    gateway:
+      routes:
+        # Service REST : /api/rest/xxx  ->  /api/xxx
+        - id: rest
+          uri: ${REST_URL:http://localhost:8082}
+          predicates: [ "Path=/api/rest/**" ]
+          filters: [ "RewritePath=/api/rest/(?<s>.*), /api/$\\{s}" ]
+        # Service GraphQL : un seul endpoint
+        - id: graphql
+          uri: ${GRAPHQL_URL:http://localhost:8083}
+          predicates: [ "Path=/api/graphql" ]
+          filters: [ "SetPath=/graphql" ]
+        # Orchestrateur (pont SOAP + gRPC + workflow) et assistant
+        - id: orchestrateur
+          uri: ${ORCH_URL:http://localhost:8084}
+          predicates: [ "Path=/api/orchestrateur/**,/api/assistant/**" ]

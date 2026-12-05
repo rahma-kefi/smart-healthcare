@@ -1,0 +1,41 @@
+# Lance toute la plateforme :  docker compose up --build
+# Client web : http://localhost:3000   |   Gateway : http://localhost:8080
+services:
+  soap-service:
+    build: { context: ., dockerfile: soap-service/Dockerfile }
+    ports: ["8081:8081"]
+  rest-service:
+    build: { context: ., dockerfile: rest-service/Dockerfile }
+    ports: ["8082:8082"]
+  graphql-service:
+    build: { context: ., dockerfile: graphql-service/Dockerfile }
+    ports: ["8083:8083"]
+  grpc-service:
+    build: { context: ., dockerfile: grpc-service/Dockerfile }
+    ports: ["9090:9090"]
+    environment:
+      SIM_ENABLED: "1"
+      SIM_CRISE_INTERVAL: "0"      # mettre 120 pour une crise automatique toutes les 2 min
+  orchestrator:
+    build: { context: ., dockerfile: orchestrator/Dockerfile }
+    ports: ["8084:8084"]
+    environment:
+      SOAP_URL: http://soap-service:8081/soap/cnam
+      REST_URL: http://rest-service:8082
+      GRAPHQL_URL: http://graphql-service:8083/graphql
+      GRPC_HOST: grpc-service
+      GATEWAY_URL: http://api-gateway:8080
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}   # optionnel : active le vrai LLM
+    depends_on: [soap-service, rest-service, graphql-service, grpc-service]
+  api-gateway:
+    build: { context: ., dockerfile: api-gateway/Dockerfile }
+    ports: ["8080:8080"]
+    environment:
+      REST_URL: http://rest-service:8082
+      GRAPHQL_URL: http://graphql-service:8083
+      ORCH_URL: http://orchestrator:8084
+    depends_on: [orchestrator]
+  web-client:
+    build: { context: ., dockerfile: web-client/Dockerfile }
+    ports: ["3000:3000"]
+    depends_on: [api-gateway]
